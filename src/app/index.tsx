@@ -8,7 +8,7 @@ export default function Index() {
 
   // Runs when the splash animation finishes (about 3 seconds in)
   const handleFinish = useCallback(async () => {
-    await resetOnboarding(); // TEMPORARY: remove after testing
+    await resetOnboarding();
     const done = await hasOnboarded();
     router.replace(done ? "/(auth)/signin" : "/(onboarding)");
   }, [router]);
