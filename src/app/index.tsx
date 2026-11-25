@@ -1,14 +1,17 @@
-import { Text, View } from "react-native";
-import "../global.css";
+import { useRouter } from "expo-router";
+import { useCallback } from "react";
+import AnimatedSplash from "../components/splash/AnimatedSplash";
+import { hasOnboarded, resetOnboarding } from "../lib/onboarding";
 
 export default function Index() {
-  return (
-    <View className="flex-1 items-center justify-center bg-red-600">
-      <Text className="text-3xl font-bold text-white">Bress</Text>
+  const router = useRouter();
 
-      <Text className="mt-2 text-base text-green-400">
-        NativeWind is working!
-      </Text>
-    </View>
-  );
+  // Runs when the splash animation finishes (about 3 seconds in)
+  const handleFinish = useCallback(async () => {
+    await resetOnboarding(); // TEMPORARY: remove after testing
+    const done = await hasOnboarded();
+    router.replace(done ? "/(auth)/signin" : "/(onboarding)");
+  }, [router]);
+
+  return <AnimatedSplash onFinish={handleFinish} />;
 }
