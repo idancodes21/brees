@@ -17,6 +17,10 @@ module.exports = {
         primary: "#2E24D8",
         ink: "#12104A",
         muted: "#4A4880",
+
+        screen: "#F4F7FF",
+        pill: "#E4E2FB",
+        label: "#8A8AA3",
       },
     },
   },
