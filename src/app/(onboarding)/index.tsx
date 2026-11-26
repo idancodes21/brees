@@ -94,7 +94,7 @@ export default function Onboarding() {
 
   const finish = async () => {
     await completeOnboarding();
-    router.replace("/(auth)/signin");
+    router.replace("/(auth)/signup");
   };
 
   const goNext = (index: number) => {

@@ -10,7 +10,7 @@ export default function Index() {
   const handleFinish = useCallback(async () => {
     await resetOnboarding();
     const done = await hasOnboarded();
-    router.replace(done ? "/(auth)/signin" : "/(onboarding)");
+    router.replace(done ? "/(auth)/signup" : "/(onboarding)");
   }, [router]);
 
   return <AnimatedSplash onFinish={handleFinish} />;
