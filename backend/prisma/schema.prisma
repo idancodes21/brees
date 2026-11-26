@@ -1,7 +1,6 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Brees: Prisma schema
+// Money rule: every amount is a BigInt in kobo (1 NGN = 100 kobo), never a float.
+// Mono returns amounts in kobo already, so no conversion is needed on the way in.
 
 generator client {
   provider = "prisma-client"
@@ -12,18 +11,366 @@ datasource db {
   provider = "postgresql"
 }
 
+// ─────────────────────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────────────────────
+
+enum AccountType {
+  SAVINGS
+  CURRENT
+  CREDIT_CARD
+  WALLET
+  OTHER
+}
+
+enum LinkStatus {
+  ACTIVE
+  REAUTH_REQUIRED
+  UNLINKED
+}
+
+enum SyncStatus {
+  PENDING
+  SYNCING
+  SYNCED
+  FAILED
+}
+
+enum TransactionType {
+  DEBIT
+  CREDIT
+}
+
+enum CategoryType {
+  EXPENSE
+  INCOME
+}
+
+enum CategoryStatus {
+  UNCATEGORIZED
+  SUGGESTED
+  CONFIRMED
+}
+
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+}
+
+enum BudgetStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum NotificationType {
+  BUDGET_ALERT
+  BUDGET_UPDATE
+  TRANSACTION
+  ACCOUNT
+  INSIGHT
+  PROMO
+  SYSTEM
+}
+
+enum InsightType {
+  SPENDING_SUMMARY
+  INCOME_SUMMARY
+  BUDGET_EXCEEDED
+  BALANCE_TREND
+  RECOMMENDATION
+}
+
+enum Platform {
+  IOS
+  ANDROID
+}
+
+enum WebhookProvider {
+  MONO
+  CLERK
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+}
+
+// ─────────────────────────────────────────────────────────────
+// User and settings
+// ─────────────────────────────────────────────────────────────
+
 model User {
   // Clerk user ID
-  id        String   @id
-
-  // Basic profile information
-  email     String   @unique
+  id        String  @id
+  email     String  @unique
   firstName String?
   lastName  String?
   username  String?
   imageUrl  String?
 
-  // Timestamps
+  phone         String?
+  occupation    String?
+  monthlyIncome BigInt? // kobo
+
+  onboardingCompletedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  security       UserSecurity?
+  settings       UserSettings?
+  pushTokens     PushToken[]
+  linkedAccounts LinkedAccount[]
+  transactions   Transaction[]
+  categories     Category[]
+  budgets        Budget[]
+  notifications  Notification[]
+  insights       Insight[]
+}
+
+model UserSecurity {
+  userId            String    @id
+  pinHash           String? // argon2/bcrypt hash, never the PIN
+  pinSetAt          DateTime?
+  failedPinAttempts Int       @default(0)
+  pinLockedUntil    DateTime?
+  biometricsEnabled Boolean   @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserSettings {
+  userId   String @id
+  currency String @default("NGN")
+  // Budget cycles and monthly insights depend on the user's local day boundaries
+  timezone String @default("Africa/Lagos")
+
+  notifyBudgetAlerts Boolean @default(true)
+  notifyTransactions Boolean @default(true)
+  notifyInsights     Boolean @default(true)
+  notifyPromos       Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PushToken {
+  id         String   @id @default(cuid())
+  userId     String
+  token      String   @unique
+  platform   Platform
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Linked accounts (Mono)
+// ─────────────────────────────────────────────────────────────
+
+model LinkedAccount {
+  id     String @id @default(cuid())
+  userId String
+
+  // Mono
+  monoAccountId   String      @unique
+  institutionName String // "Kuda Bank"
+  institutionCode String // Mono bank code, fall back to the name if missing
+  accountName     String
+  accountNumber   String // consider field-level encryption before launch
+  type            AccountType @default(SAVINGS)
+  currency        String      @default("NGN")
+
+  // Current balance (kobo) + when we last got it
+  balance          BigInt    @default(0)
+  balanceUpdatedAt DateTime?
+
+  linkStatus   LinkStatus @default(ACTIVE)
+  syncStatus   SyncStatus @default(PENDING)
+  lastSyncedAt DateTime?
+
+  nickname          String?
+  includeInNetWorth Boolean @default(true)
+
+  linkedAt   DateTime  @default(now())
+  unlinkedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  snapshots    BalanceSnapshot[]
+
+  @@unique([userId, institutionCode, accountNumber])
+  @@index([userId, linkStatus])
+}
+
+model BalanceSnapshot {
+  id        String   @id @default(cuid())
+  accountId String
+  date      DateTime @db.Date
+  balance   BigInt
+
+  account LinkedAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, date])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Transactions and categories
+// ─────────────────────────────────────────────────────────────
+
+model Category {
+  id       String       @id @default(cuid())
+  userId   String? // null = built-in category shared by everyone
+  parentId String? // Utilities > Power, Water, Rent...
+  name     String
+  type     CategoryType
+  icon     String?
+  color    String?
+
+  user     User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+
+  transactions Transaction[] @relation("TransactionCategory")
+  suggestedFor Transaction[] @relation("TransactionSuggestedCategory")
+  budgets      Budget[]
+
+  @@index([userId])
+}
+
+model Transaction {
+  id        String @id @default(cuid())
+  userId    String // duplicated from the account so "all my transactions" is one query
+  accountId String
+  monoId    String // Mono's transaction ID, used to ignore repeats
+
+  type         TransactionType
+  amount       BigInt // always positive, `type` gives the direction
+  balanceAfter BigInt?
+  narration    String // raw bank description
+  merchantName String? // cleaned-up name if we can work it out
+  date         DateTime
+  note         String?
+
+  // Categorization
+  categoryId          String?
+  suggestedCategoryId String?
+  categoryStatus      CategoryStatus @default(UNCATEGORIZED)
+  categorizedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account           LinkedAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category          Category?     @relation("TransactionCategory", fields: [categoryId], references: [id], onDelete: SetNull)
+  suggestedCategory Category?     @relation("TransactionSuggestedCategory", fields: [suggestedCategoryId], references: [id], onDelete: SetNull)
+
+  // Webhooks and re-syncs deliver the same transaction more than once
+  @@unique([accountId, monoId])
+  @@index([userId, date(sort: Desc)])
+  @@index([accountId, date(sort: Desc)])
+  @@index([userId, categoryStatus])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Budgets
+// ─────────────────────────────────────────────────────────────
+
+// Spend so far is calculated from the account's DEBIT transactions inside the
+// current cycle, so there is no running total to keep in sync.
+model Budget {
+  id         String  @id @default(cuid())
+  userId     String
+  accountId  String // "budget source"
+  categoryId String? // null = overall budget, set = e.g. only Shopping
+
+  name   String // "Monthly Budget"
+  amount BigInt // limit per cycle, kobo
+
+  period    BudgetPeriod
+  startDate DateTime // anchor date, the current cycle is worked out from it
+
+  alertEnabled          Boolean   @default(false)
+  alertThreshold        Int       @default(80) // percent of the limit
+  // Remembers which cycle we already alerted for, so we alert once, not every sync
+  lastAlertedCycleStart DateTime?
+
+  status    BudgetStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account  LinkedAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status])
+  @@index([accountId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Notifications and insights
+// ─────────────────────────────────────────────────────────────
+
+model Notification {
+  id     String           @id @default(cuid())
+  userId String
+  type   NotificationType
+  title  String
+  body   String
+  data   Json? // deep-link info, e.g. { "budgetId": "..." }
+  readAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+// Generated summaries and recommendations (the story cards on the Insights screen).
+// `payload` holds whatever numbers the card needs, so new card types need no migration.
+model Insight {
+  id          String      @id @default(cuid())
+  userId      String
+  type        InsightType
+  periodStart DateTime?
+  periodEnd   DateTime?
+  title       String
+  body        String?
+  payload     Json
+  viewedAt    DateTime?
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, type, periodStart])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Webhooks (Mono and Clerk)
+// ─────────────────────────────────────────────────────────────
+
+// Store every incoming event first, then process it. This gives you
+// idempotency (providers retry) and a record you can replay if processing fails.
+model WebhookEvent {
+  id          String          @id @default(cuid())
+  provider    WebhookProvider
+  eventKey    String // Clerk: the svix-id header. Mono: a key you derive from the payload
+  type        String
+  payload     Json
+  status      WebhookStatus   @default(RECEIVED)
+  error       String?
+  receivedAt  DateTime        @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventKey])
 }
