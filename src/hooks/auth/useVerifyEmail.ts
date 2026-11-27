@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert } from "react-native";
 
 const CODE_LENGTH = 6;
-const AFTER_SIGNUP_ROUTE = "/(tabs)";
+const AFTER_SIGNUP_ROUTE = "/(welcome)";
 
 export function useVerifyEmail() {
   const { signUp } = useClerkSignUp();
