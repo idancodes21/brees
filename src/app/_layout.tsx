@@ -22,7 +22,11 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <ClerkProvider publishableKey={clerkPublishableKey} tokenCache={tokenCache}>
+    <ClerkProvider
+      publishableKey={clerkPublishableKey}
+      tokenCache={tokenCache}
+      telemetry={false}
+    >
       <>
         <StatusBar style="light" />
         <Stack
@@ -36,7 +40,9 @@ export default function RootLayout() {
         >
           <Stack.Screen name="index" />
           <Stack.Screen name="(onboarding)" />
-          <Stack.Screen name="(auth)" />
+          <Stack.Screen name="(auth)/signin" />
+          <Stack.Screen name="(auth)/signup" />
+          <Stack.Screen name="(auth)/verifyemail" />
           <Stack.Screen name="(tabs)" />
         </Stack>
       </>
