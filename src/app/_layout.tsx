@@ -44,6 +44,7 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)/signup" />
           <Stack.Screen name="(auth)/verifyemail" />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="(bank)" options={{ headerShown: false }} />
         </Stack>
       </>
     </ClerkProvider>

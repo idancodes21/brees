@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { Alert, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { router } from "expo-router";
 import { colors } from "../../constants/theme";
 
 const Index = () => {
@@ -13,10 +14,7 @@ const Index = () => {
   const firstName = user?.firstName || "there";
 
   const handleAddAccount = () => {
-    Alert.alert(
-      "Connect an account",
-      "Bank account connection will be available here soon.",
-    );
+    router.push("/(bank)/connect-bank");
   };
 
   return (
