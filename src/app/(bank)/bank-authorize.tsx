@@ -1,7 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
+import { StatusBar as ExpoStatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  Alert,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
 
 import { getDemoAccounts, mockBanks } from "../../services/bank/bank.mock";
 import { saveConnectedDemoAccount } from "../../services/bank/bank.storage";
@@ -9,6 +18,7 @@ import { DemoBankAccount } from "../../services/bank/bank.types";
 
 export default function BankAuthorizeScreen() {
   const { bankId } = useLocalSearchParams<{ bankId: string }>();
+  const colorScheme = useColorScheme();
 
   const bank = mockBanks.find((item) => item.id === bankId);
   const accounts = getDemoAccounts(bankId ?? "");
@@ -52,6 +62,7 @@ export default function BankAuthorizeScreen() {
   if (!bank) {
     return (
       <View className="flex-1 bg-[#F8F7FC] items-center justify-center p-6">
+        <ExpoStatusBar style={colorScheme === "dark" ? "light" : "dark"} />
         <Ionicons name="alert-circle-outline" size={48} color="#6B45C5" />
         <Text className="text-lg font-bold text-[#25213A] mt-4">
           Bank not found

@@ -1,13 +1,23 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { StatusBar as ExpoStatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Image, Pressable, ScrollView, Text, View } from "react-native";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  useColorScheme,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { mockBanks } from "../../services/bank/bank.mock";
 import { Bank } from "../../services/bank/bank.types";
 
 export default function ConnectBankScreen() {
   const [selectedBank, setSelectedBank] = useState<Bank | null>(null);
+  const colorScheme = useColorScheme();
 
   const handleContinue = () => {
     if (!selectedBank) return;
@@ -19,7 +29,8 @@ export default function ConnectBankScreen() {
   };
 
   return (
-    <View className="flex-1 bg-[#F8F7FC]">
+    <SafeAreaView className="flex-1 bg-[#F8F7FC]" edges={["top", "bottom"]}>
+      <ExpoStatusBar style={colorScheme === "dark" ? "light" : "dark"} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
@@ -108,6 +119,6 @@ export default function ConnectBankScreen() {
           <Text className="text-white font-bold text-base">Continue</Text>
         </Pressable>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }

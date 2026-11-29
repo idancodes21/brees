@@ -51,6 +51,11 @@
       },
       "eas": {
         "projectId": "89c2d1ca-86d1-4a58-b8cd-9fac776964a9"
+      },
+      "userInterfaceStyle": "automatic",
+      "androidStatusBar": {
+        "backgroundColor": "#F8F7FC",
+        "barStyle": "dark-content"
       }
     }
   }
