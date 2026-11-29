@@ -1,11 +1,10 @@
-import type { ImageSourcePropType } from "react-native";
 
 export interface Bank {
   id: string;
   name: string;
   code: string;
   shortName: string;
-  image: ImageSourcePropType;
+  image: number;
 }
 
 export interface DemoBankAccount {

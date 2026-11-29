@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 
 import { getDemoAccounts, mockBanks } from "../../services/bank/bank.mock";
+import { saveConnectedDemoAccount } from "../../services/bank/bank.storage";
 import { DemoBankAccount } from "../../services/bank/bank.types";
 
 export default function BankAuthorizeScreen() {
@@ -24,19 +25,28 @@ export default function BankAuthorizeScreen() {
     }).format(amount / 100);
   };
 
-  const handleAuthorize = () => {
+  const handleAuthorize = async () => {
     if (!selectedAccount || !consent) return;
 
-    Alert.alert(
-      "Authorization successful",
-      `Your demo ${bank?.shortName} account has been authorized successfully.`,
-      [
-        {
-          text: "Continue",
-          onPress: () => router.back(),
-        },
-      ],
-    );
+    try {
+      await saveConnectedDemoAccount(selectedAccount);
+
+      Alert.alert(
+        "Authorization successful",
+        `Your demo ${bank?.shortName} account has been connected successfully.`,
+        [
+          {
+            text: "Continue",
+            onPress: () => router.replace("/(tabs)"),
+          },
+        ],
+      );
+    } catch {
+      Alert.alert(
+        "Connection failed",
+        "We couldn't save your demo account. Please try again.",
+      );
+    }
   };
 
   if (!bank) {
