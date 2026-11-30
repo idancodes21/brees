@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { formatCurrency } from "@/utils/formatCurrency";
 import { toast } from "sonner-native";
 import { colors } from "../../constants/theme";
 import { mockBanks } from "../../services/bank/bank.mock";
@@ -38,14 +39,6 @@ const Index = () => {
 
   const handleAddAccount = () => {
     router.push("/(bank)/connect-bank");
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-NG", {
-      style: "currency",
-      currency: "NGN",
-      maximumFractionDigits: 2,
-    }).format(amount / 100);
   };
 
   const totalBalance = accounts.reduce(
@@ -151,7 +144,17 @@ const Index = () => {
                 <Ionicons name="wallet-outline" size={25} color="#4F1FB0" />
               </View>
 
-              <Text className="mt-3 text-xs text-white/80">
+              <View className="relative left-40 top-[-35] bg-[#2310B2] rounded-full px-1 py-1">
+                <Pressable onPress={() => router.replace("/(bank)/accounts")}>
+                  <Ionicons
+                    name="arrow-forward"
+                    size={20}
+                    color={colors.white}
+                  />
+                </Pressable>
+              </View>
+
+              <Text className=" text-xs text-white/80">
                 Your available balance is
               </Text>
 
@@ -178,16 +181,6 @@ const Index = () => {
                     className="flex-row items-center justify-between"
                   >
                     <View className="flex-row items-center flex-1">
-                      <View className="h-7 w-7 items-center justify-center rounded-lg bg-white">
-                        {bank && (
-                          <Image
-                            source={bank.image}
-                            contentFit="contain"
-                            style={{ width: 22, height: 22 }}
-                          />
-                        )}
-                      </View>
-
                       <Text
                         className="ml-3 text-xs font-medium text-white"
                         numberOfLines={1}

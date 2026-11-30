@@ -13,6 +13,7 @@ export default function BankLayout() {
     >
       <Stack.Screen name="connect-bank" />
       <Stack.Screen name="bank-authorize" />
+      <Stack.Screen name="accounts" />
     </Stack>
   );
 }
