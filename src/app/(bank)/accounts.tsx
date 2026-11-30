@@ -66,7 +66,7 @@ const Accounts = () => {
       {/* Header */}
       <View className="h-14 flex-row items-center justify-center px-5">
         <Pressable
-          onPress={() => router.back()}
+          onPress={() => router.replace("/(tabs)")}
           className="absolute left-5 w-9 h-9 rounded-full bg-white items-center justify-center"
         >
           <Ionicons name="arrow-back" size={20} color="#171717" />
@@ -76,7 +76,7 @@ const Accounts = () => {
       </View>
 
       {/* Available balance */}
-      <View className="items-center mt-16 mb-14">
+      <View className="items-center mt-10 mb-14">
         <Text className="text-[#A0A0B0] text-sm mb-2">
           Your available balance is
         </Text>

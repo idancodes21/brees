@@ -50,6 +50,12 @@ export default function TabsLayout() {
               color={String(color ?? colors.white)}
             />
           ),
+          tabBarStyle: {
+            backgroundColor: "#FFFFFF",
+            borderTopColor: "#FFFFFF",
+          },
+          tabBarActiveTintColor: "#3215E8",
+          tabBarInactiveTintColor: "#A0A0B0",
         }}
       />
 
