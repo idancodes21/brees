@@ -1,6 +1,6 @@
 import { useSignUp as useClerkSignUp } from "@clerk/expo";
 import { useState } from "react";
-import { Alert } from "react-native";
+import { toast } from "sonner-native";
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
@@ -26,32 +26,39 @@ export function useSignUpForm() {
 
     // Validate fields
     if (!cleanName || !cleanEmail || !password) {
-      Alert.alert("Missing fields", "Please complete all fields.");
+      toast.info("Missing fields", {
+        description: "Please complete all fields.",
+      });
       return;
     }
 
     if (!EMAIL_REGEX.test(cleanEmail)) {
-      Alert.alert("Invalid email", "Please enter a valid email address.");
+      toast.error("Invalid email", {
+        description: "Please enter a valid email address.",
+      });
       return;
     }
 
     if (password.length < 8) {
-      Alert.alert(
-        "Weak password",
-        "Your password must be at least 8 characters.",
-      );
+      toast.error("Weak password", {
+        description: "Your password must be at least 8 characters.",
+      });
       return;
     }
 
     if (!agreed) {
-      Alert.alert(
-        "Terms required",
-        "Please agree to the Terms of Service and Privacy Policy.",
-      );
+      toast.info("Terms required", {
+        description: "Please agree to the Terms of Service and Privacy Policy.",
+      });
       return;
     }
 
-    if (!signUp) return;
+    if (!signUp) {
+      toast.error("Signup unavailable", {
+        description: "Please try again in a moment.",
+      });
+      return;
+    }
 
     // Split the full name into first and last name
     const [firstName, ...rest] = cleanName.split(" ");
@@ -68,7 +75,9 @@ export function useSignUpForm() {
       });
 
       if (error) {
-        Alert.alert("Sign up failed", error.longMessage ?? error.message);
+        toast.error("Sign up failed", {
+          description: error.longMessage ?? error.message,
+        });
         return;
       }
 
@@ -76,17 +85,24 @@ export function useSignUpForm() {
       const { error: sendError } = await signUp.verifications.sendEmailCode();
 
       if (sendError) {
-        Alert.alert(
-          "Couldn't send the code",
-          sendError.longMessage ?? sendError.message,
-        );
+        toast.error("Couldn't send the code", {
+          description: sendError.longMessage ?? sendError.message,
+        });
         return;
       }
 
+      toast.success("Verification code sent", {
+        description: "Check your email for your 6-digit verification code.",
+      });
+
       // Return the normalized email to the screen
       return cleanEmail;
-    } catch {
-      Alert.alert("Sign up failed", "Something went wrong. Please try again.");
+    } catch (error) {
+      console.error("Signup error:", error);
+
+      toast.error("Sign up failed", {
+        description: "Something went wrong. Please try again.",
+      });
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,6 @@
 import { useSignIn as useClerkSignIn } from "@clerk/expo";
 import { useState } from "react";
-import { Alert } from "react-native";
+import { toast } from "sonner-native";
 
 type SignInResult = "complete" | "code" | "error";
 
@@ -15,7 +15,9 @@ export function useSignInForm() {
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail || !password) {
-      Alert.alert("Missing fields", "Please enter your email and password.");
+      toast.info("Missing fields", {
+        description: "Please enter your email and password.",
+      });
       return "error";
     }
 
@@ -28,7 +30,9 @@ export function useSignInForm() {
       });
 
       if (error) {
-        Alert.alert("Login failed", error.longMessage ?? error.message);
+        toast.error("Login failed", {
+          description: error.longMessage ?? error.message,
+        });
         return "error";
       }
 
@@ -45,35 +49,37 @@ export function useSignInForm() {
         );
 
         if (!canUseEmailCode) {
-          Alert.alert(
-            "Extra verification needed",
-            "This account uses a verification method the app doesn't support yet.",
-          );
+          toast.error("Extra verification needed", {
+            description:
+              "This account uses a verification method the app doesn't support yet.",
+          });
           return "error";
         }
 
         const { error: sendError } = await signIn.mfa.sendEmailCode();
 
         if (sendError) {
-          Alert.alert(
-            "Couldn't send the code",
-            sendError.longMessage ?? sendError.message,
-          );
+          toast.error("Couldn't send the code", {
+            description: sendError.longMessage ?? sendError.message,
+          });
           return "error";
         }
 
         return "code";
       }
 
-      Alert.alert(
-        "Couldn't finish signing in",
-        "Something unexpected happened. Please try again.",
-      );
+      toast.error("Couldn't finish signing in", {
+        description: "Something unexpected happened. Please try again.",
+      });
 
       console.warn("Unhandled sign-in status:", signIn.status);
       return "error";
-    } catch {
-      Alert.alert("Login failed", "Something went wrong. Please try again.");
+    } catch (error) {
+      console.error("Sign-in error:", error);
+
+      toast.error("Login failed", {
+        description: "Something went wrong. Please try again.",
+      });
       return "error";
     } finally {
       setLoading(false);
@@ -81,7 +87,12 @@ export function useSignInForm() {
   };
 
   const handleVerifyCode = async (value: string): Promise<boolean> => {
-    if (value.length !== 6) return false;
+    if (value.length !== 6) {
+      toast.info("Invalid code", {
+        description: "Please enter the complete 6-digit verification code.",
+      });
+      return false;
+    }
 
     try {
       setLoading(true);
@@ -89,7 +100,9 @@ export function useSignInForm() {
       const { error } = await signIn.mfa.verifyEmailCode({ code: value });
 
       if (error) {
-        Alert.alert("Verification failed", error.longMessage ?? error.message);
+        toast.error("Verification failed", {
+          description: error.longMessage ?? error.message,
+        });
         return false;
       }
 
@@ -97,18 +110,18 @@ export function useSignInForm() {
         return true;
       }
 
-      Alert.alert(
-        "Couldn't finish signing in",
-        "Something unexpected happened. Please try again.",
-      );
+      toast.error("Couldn't finish signing in", {
+        description: "Something unexpected happened. Please try again.",
+      });
 
       console.warn("Unhandled sign-in status:", signIn.status);
       return false;
-    } catch {
-      Alert.alert(
-        "Verification failed",
-        "Something went wrong. Please try again.",
-      );
+    } catch (error) {
+      console.error("Verification error:", error);
+
+      toast.error("Verification failed", {
+        description: "Something went wrong. Please try again.",
+      });
       return false;
     } finally {
       setLoading(false);
@@ -122,19 +135,21 @@ export function useSignInForm() {
       const { error } = await signIn.mfa.sendEmailCode();
 
       if (error) {
-        Alert.alert(
-          "Couldn't resend the code",
-          error.longMessage ?? error.message,
-        );
+        toast.error("Couldn't resend the code", {
+          description: error.longMessage ?? error.message,
+        });
         return;
       }
 
-      Alert.alert("Code sent", "We sent a new code to your email.");
-    } catch {
-      Alert.alert(
-        "Couldn't resend the code",
-        "Something went wrong. Please try again.",
-      );
+      toast.success("Code sent", {
+        description: "We sent a new code to your email.",
+      });
+    } catch (error) {
+      console.error("Resend code error:", error);
+
+      toast.error("Couldn't resend the code", {
+        description: "Something went wrong. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -145,19 +160,32 @@ export function useSignInForm() {
   };
 
   const finalizeSignIn = async (onSuccess: () => void) => {
-    const { error } = await signIn.finalize({
-      navigate: ({ session }) => {
-        if (session.currentTask) {
-          console.warn("Pending Clerk session task:", session.currentTask);
-          return;
-        }
+    try {
+      const { error } = await signIn.finalize({
+        navigate: ({ session }) => {
+          if (session.currentTask) {
+            console.warn("Pending Clerk session task:", session.currentTask);
+            toast.warning("Additional action required", {
+              description: "Please complete the remaining sign-in steps.",
+            });
+            return;
+          }
 
-        onSuccess();
-      },
-    });
+          onSuccess();
+        },
+      });
 
-    if (error) {
-      Alert.alert("Couldn't sign you in", error.longMessage ?? error.message);
+      if (error) {
+        toast.error("Couldn't sign you in", {
+          description: error.longMessage ?? error.message,
+        });
+      }
+    } catch (error) {
+      console.error("Finalize sign-in error:", error);
+
+      toast.error("Couldn't sign you in", {
+        description: "Something went wrong. Please try again.",
+      });
     }
   };
 

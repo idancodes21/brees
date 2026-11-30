@@ -3,15 +3,15 @@ import { router, useLocalSearchParams } from "expo-router";
 import { StatusBar as ExpoStatusBar } from "expo-status-bar";
 import { useState } from "react";
 import {
-  Alert,
   Image,
   Pressable,
   ScrollView,
   Text,
   useColorScheme,
-  View,
+  View
 } from "react-native";
 
+import { toast } from "sonner-native";
 import { getDemoAccounts, mockBanks } from "../../services/bank/bank.mock";
 import { saveConnectedDemoAccount } from "../../services/bank/bank.storage";
 import { DemoBankAccount } from "../../services/bank/bank.types";
@@ -41,21 +41,15 @@ export default function BankAuthorizeScreen() {
     try {
       await saveConnectedDemoAccount(selectedAccount);
 
-      Alert.alert(
-        "Authorization successful",
-        `Your demo ${bank?.shortName} account has been connected successfully.`,
-        [
-          {
-            text: "Continue",
-            onPress: () => router.replace("/(tabs)"),
-          },
-        ],
-      );
+      toast.success("Authorization successful", {
+        description: `Your demo ${bank?.shortName} account has been connected successfully.`,
+      });
+
+      router.replace("/(tabs)");
     } catch {
-      Alert.alert(
-        "Connection failed",
-        "We couldn't save your demo account. Please try again.",
-      );
+      toast.error("Connection failed", {
+        description: "We couldn't save your demo account. Please try again.",
+      });
     }
   };
 

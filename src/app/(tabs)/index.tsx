@@ -4,9 +4,10 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { toast } from "sonner-native";
 import { colors } from "../../constants/theme";
 import { mockBanks } from "../../services/bank/bank.mock";
 import { getConnectedDemoAccounts } from "../../services/bank/bank.storage";
@@ -74,9 +75,7 @@ const Index = () => {
 
         <View className="flex-row items-center gap-3">
           <Pressable
-            onPress={() =>
-              Alert.alert("Notifications", "No new notifications.")
-            }
+            onPress={() => toast.info("No new notifications.")}
             className="h-11 w-11 items-center justify-center rounded-full"
             style={{ backgroundColor: colors.glow }}
           >
@@ -88,9 +87,7 @@ const Index = () => {
           </Pressable>
 
           <Pressable
-            onPress={() =>
-              Alert.alert("Search", "Search will be available soon.")
-            }
+            onPress={() => toast.info("Search will be available soon.")}
             className="h-11 w-11 items-center justify-center rounded-full"
             style={{ backgroundColor: colors.glow }}
           >
