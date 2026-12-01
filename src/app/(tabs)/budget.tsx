@@ -13,7 +13,7 @@ const Budget = () => {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#3215E8]" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-[#2C14DD]" edges={["top"]}>
       <StatusBar style="light" />
 
       <View className="h-[220px] px-5">
